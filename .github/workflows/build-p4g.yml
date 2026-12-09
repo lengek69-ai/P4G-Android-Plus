@@ -468,45 +468,46 @@ jobs:
           print("All P4G libraries verified.")
           PY
 
-      - name: Generate temporary test signing key and sign P4G APK
+      - name: Sign P4G APK with persistent repository key
         shell: bash
+        env:
+          P4G_SIGNING_KEY_B64: ${{ secrets.P4G_SIGNING_KEY_B64 }}
+          P4G_SIGNING_PASSWORD: ${{ secrets.P4G_SIGNING_PASSWORD }}
         run: |
           set -euo pipefail
 
-          BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
-          KEYSTORE="build-apk/p4g-test-signing.p12"
-          SIGNING_PASSWORD="$(openssl rand -hex 24)"
-          umask 077
+          if [ -z "$P4G_SIGNING_KEY_B64" ] || [ -z "$P4G_SIGNING_PASSWORD" ]; then
+            echo "Configure repository secrets P4G_SIGNING_KEY_B64 and P4G_SIGNING_PASSWORD."
+            exit 1
+          fi
 
-          keytool -genkeypair \
-            -alias p4g-test \
-            -keyalg RSA \
-            -keysize 2048 \
-            -validity 3650 \
-            -storetype PKCS12 \
-            -keystore "$KEYSTORE" \
-            -storepass "$SIGNING_PASSWORD" \
-            -keypass "$SIGNING_PASSWORD" \
-            -dname "CN=P4G Android Plus Test Build"
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          umask 077
+          python3 - <<'PY'
+          import base64
+          import os
+          from pathlib import Path
+          Path("build-apk/p4g-signing.p12").write_bytes(
+              base64.b64decode(os.environ["P4G_SIGNING_KEY_B64"].strip(), validate=True)
+          )
+          PY
 
           "$BUILD_TOOLS/zipalign" -f -P 16 4 \
             build-apk/base.apk build-apk/aligned.apk
           "$BUILD_TOOLS/zipalign" -c -P 16 4 build-apk/aligned.apk
 
           "$BUILD_TOOLS/apksigner" sign \
-            --ks "$KEYSTORE" \
+            --ks build-apk/p4g-signing.p12 \
             --ks-type PKCS12 \
-            --ks-pass "pass:$SIGNING_PASSWORD" \
-            --key-pass "pass:$SIGNING_PASSWORD" \
+            --ks-pass env:P4G_SIGNING_PASSWORD \
+            --key-pass env:P4G_SIGNING_PASSWORD \
             --out "build-apk/P4GP.apk" \
             build-apk/aligned.apk
 
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs \
             "build-apk/P4GP.apk"
           test -s "build-apk/P4GP.apk"
-
-          # Keep the private key out of the uploaded artifacts.
-          rm -f "$KEYSTORE"
+          rm -f build-apk/p4g-signing.p12
 
           APK_SIZE=$(stat -c '%s' "build-apk/P4GP.apk")
           MAX_APK_SIZE=$((16 * 1024 * 1024))
