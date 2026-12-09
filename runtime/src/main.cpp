@@ -21,6 +21,7 @@ namespace fs = std::filesystem;
 #include "game_image.h"
 #include "nce/nce.h"
 #include "nce/nso.h"
+#include "nvn/nvn_ultrawide.h"
 #else
 extern const nx::ModuleInfo nx_module_main;
 extern const nx::ModuleInfo nx_module_sdk;
@@ -31,6 +32,48 @@ namespace nx {
 // The game's two modules: the recompiled ones, or (native execution) the NSOs of the player's exefs.
 static const ModuleInfo* g_main = nullptr;
 static const ModuleInfo* g_sdk = nullptr;
+
+#if NX_NCE
+// P4G's shared SDK camera setter builds the horizontal projection scale from
+// a hardcoded 16:9 float in two MOV instructions. Patch that immediate in the
+// decompressed NSO before load_modules copies the image into executable memory.
+static bool patch_p4g_hor_camera(nce::NsoModule& main) {
+    constexpr uint64_t kAspectCodeOffset = 0x39d2d8;
+    constexpr uint32_t kExpectedMovz = 0x5291c728u; // mov w8, #0x8e39
+    constexpr uint32_t kExpectedMovk = 0x72a7fc68u; // movk w8, #0x3fe3, lsl #16
+
+    if (!nvn::uw_on()) return false;
+
+    if (kAspectCodeOffset + 8 > main.info.text_size ||
+        main.info.text + kAspectCodeOffset + 8 > main.image.size()) {
+        log("p4g: Hor+ camera patch skipped: main+%llx is outside .text",
+            (unsigned long long)kAspectCodeOffset);
+        return false;
+    }
+
+    uint8_t* site = main.image.data() + main.info.text + kAspectCodeOffset;
+    uint32_t original[2]{};
+    std::memcpy(original, site, sizeof(original));
+    if (original[0] != kExpectedMovz || original[1] != kExpectedMovk) {
+        log("p4g: Hor+ camera patch skipped: signature mismatch at main+%llx (%08x %08x)",
+            (unsigned long long)kAspectCodeOffset, original[0], original[1]);
+        return false;
+    }
+
+    const float aspect = (16.0f / 9.0f) * nvn::uw_factor();
+    uint32_t bits = 0;
+    std::memcpy(&bits, &aspect, sizeof(bits));
+    const uint32_t patched[2] = {
+        0x52800000u | ((bits & 0xffffu) << 5) | 8u,          // movz w8, #imm16
+        0x72a00000u | (((bits >> 16) & 0xffffu) << 5) | 8u, // movk w8, #imm16, lsl #16
+    };
+    std::memcpy(site, patched, sizeof(patched));
+    log("p4g: Hor+ camera aspect patched at main+%llx: %.7f -> %.7f (MOV %08x %08x)",
+        (unsigned long long)kAspectCodeOffset, 16.0f / 9.0f, double(aspect),
+        patched[0], patched[1]);
+    return true;
+}
+#endif
 
 uint64_t mrs(CPU& c, uint32_t sysreg) {
     switch (sysreg) {
@@ -237,6 +280,14 @@ void boot() {
         log("%s: main build %s recognized", game::kInfo.id, have.c_str());
     }
 
+#if NX_NCE
+    // This offset and instruction signature were verified against the registered P4G main build.
+    if (std::strcmp(game::kInfo.id, "p4g") == 0 &&
+        have.rfind("C433D980688380A6", 0) == 0 && nvn::uw_on()) {
+        if (!patch_p4g_hor_camera(*nso[0]))
+            log("p4g: Hor+ camera projection correction was not applied");
+    }
+#endif
 
     g_main = &nso[0]->info, g_sdk = &nso[1]->info;
     std::vector<const ModuleInfo*> mods;
