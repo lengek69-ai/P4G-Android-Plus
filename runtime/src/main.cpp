@@ -278,16 +278,16 @@ void boot() {
         if (!configured && !p4g_update)
             fatal("%s: unsupported main Build ID %s", game::kInfo.title, have.c_str());
         log("%s: main build %s recognized", game::kInfo.id, have.c_str());
-    }
 
 #if NX_NCE
-    // This offset and instruction signature were verified against the registered P4G main build.
-    if (std::strcmp(game::kInfo.id, "p4g") == 0 &&
-        have.rfind("C433D980688380A6", 0) == 0 && nvn::uw_on()) {
-        if (!patch_p4g_hor_camera(*nso[0]))
-            log("p4g: Hor+ camera projection correction was not applied");
-    }
+        // This offset and instruction signature were verified against the registered P4G main build.
+        if (std::strcmp(game::kInfo.id, "p4g") == 0 &&
+            have.rfind("C433D980688380A6", 0) == 0 && nvn::uw_on()) {
+            if (!patch_p4g_hor_camera(*nso[0]))
+                log("p4g: Hor+ camera projection correction was not applied");
+        }
 #endif
+    }
 
     g_main = &nso[0]->info, g_sdk = &nso[1]->info;
     std::vector<const ModuleInfo*> mods;
