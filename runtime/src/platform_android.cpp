@@ -341,6 +341,9 @@ void screen_size(uint32_t& w, uint32_t& h) {
     ANativeWindow_release(win);
     w = uint32_t(std::max(a, b));  // landscape
     h = uint32_t(std::min(a, b));
+    static unsigned reports = 0;
+    if (reports++ < 4)
+        nx::log("hor-diag: native window size %dx%d -> landscape %ux%u", a, b, w, h);
 }
 
 // The render size: resolution=WxH if set, else the screen's size times the render scale (render_scale=0.5..1, or
@@ -351,6 +354,12 @@ void window_size(uint32_t& w, uint32_t& h) {
     std::string r = setting("resolution");
     if (r.empty()) r = setting("NX_RES");
     if (r.empty()) r = setting("RESOLUTION");
+    static unsigned reports = 0;
+    auto report = [&](const char* path) {
+        if (reports++ < 8)
+            nx::log("hor-diag: window_size path=%s screen=%ux%u resolution='%s' stretch='%s' output=%ux%u",
+                    path, sw, sh, r.c_str(), std::getenv("NX_STRETCH") ? std::getenv("NX_STRETCH") : "(unset)", w, h);
+    };
     unsigned cw = 0, ch = 0;
     if (!r.empty() && std::sscanf(r.c_str(), "%ux%u", &cw, &ch) == 2 && cw && ch) {
         // Once the game starts, Hor+ uses the same output size for the window,
@@ -361,10 +370,12 @@ void window_size(uint32_t& w, uint32_t& h) {
             const auto wide = android_surface_size(sw, sh, cw, ch);
             w = wide.width;
             h = wide.height;
+            report("explicit-resolution-hor+");
             return;
         }
         w = cw;
         h = ch;
+        report("explicit-resolution-normal");
         return;
     }
     uint32_t target_h = 0;
@@ -377,6 +388,7 @@ void window_size(uint32_t& w, uint32_t& h) {
         float scale = float(target_h) / float(sh);
         w = uint32_t(float(sw) * scale + 0.5f) & ~1u;
         h = target_h & ~1u;
+        report("preset-height");
         return;
     }
     std::string rs = setting("render_scale");
@@ -385,6 +397,7 @@ void window_size(uint32_t& w, uint32_t& h) {
     scale = std::min(scale, 1080.0f / float(sh));
     w = uint32_t(float(sw) * scale + 0.5f) & ~1u;
     h = uint32_t(float(sh) * scale + 0.5f) & ~1u;
+    report("render-scale");
 }
 
 // A GPU tier from the Vulkan device name (queried once, before the game starts its renderer): current Adreno 7xx
@@ -610,8 +623,9 @@ int vulkan_create_surface(void* instance, void* native_window, uint64_t* surface
         if (cur_w > 0 && cur_h > 0) {
             const auto size = android_surface_size(uint32_t(cur_w), uint32_t(cur_h), rw, rh);
             int r_geom = ANativeWindow_setBuffersGeometry(win, int32_t(size.width), int32_t(size.height), 0);
-            nx::log("android: aspect-preserving buffer %ux%u (screen %dx%d, selected %ux%u) -> %d",
-                    size.width, size.height, cur_w, cur_h, rw, rh, r_geom);
+            int32_t after_w = ANativeWindow_getWidth(win), after_h = ANativeWindow_getHeight(win);
+            nx::log("hor-diag: surface geometry before=%dx%d selected=%ux%u requested=%ux%u after=%dx%d result=%d",
+                    cur_w, cur_h, rw, rh, size.width, size.height, after_w, after_h, r_geom);
         }
     }
     auto create = reinterpret_cast<PFN_vkCreateAndroidSurfaceKHR>(reinterpret_cast<PFN_vkGetInstanceProcAddr>(gipa)(
