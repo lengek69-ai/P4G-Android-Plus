@@ -43,6 +43,8 @@ float init_factor() {
     float k = float(aspect / k169);
     if (k < 1.02f) k = 1.0f;  // 16:9 and narrower: nothing to do
     if (k > 3.0f) k = 3.0f;
+    log("hor-diag: ultrawide input='%s' resolved=%ux%u aspect=%.6f factor=%.6f",
+        e, w, h, aspect, double(k));
     log("nvn: ultrawide: display aspect %.4f, render targets widened by %.4f", aspect, double(k));
     return k;
 }
@@ -77,7 +79,12 @@ bool uw_crop(int32_t crop[4]) {
     if (!uw_on() || crop[0] != 0 || crop[1] != 0 || crop[2] <= 0 || crop[3] <= 0) return false;
     double r = double(crop[2]) / double(crop[3]);
     if (std::fabs(r - k169) / k169 > 0.03) return false;
+    const int32_t before = crop[2];
     crop[2] = int32_t(uw_widen(uint32_t(crop[2])));
+    static unsigned reports = 0;
+    if (reports++ < 12)
+        log("hor-diag: window crop x=%d y=%d width=%d->%d height=%d factor=%.5f",
+            crop[0], crop[1], before, crop[2], crop[3], double(uw_factor()));
     return true;
 }
 
@@ -136,11 +143,16 @@ void uw_cameras(uint64_t) {}
 bool g_uw_wide = false;
 
 void uw_span(int32_t& x, int32_t& w, uint32_t extent_w) {
+    const int32_t before_x = x, before_w = w;
     int64_t x0 = std::llround(double(x) * uw_factor());
     int64_t ww = int64_t(uw_widen(uint32_t(std::max(0, w))));
     if (std::llabs(int64_t(extent_w) - ww) <= 2 && x == 0) ww = extent_w;  // the whole target
     if (x0 + ww > int64_t(extent_w)) ww = std::max<int64_t>(0, int64_t(extent_w) - x0);
     x = int32_t(x0), w = int32_t(ww);
+    static unsigned reports = 0;
+    if (reports++ < 24)
+        log("hor-diag: viewport/scissor span x=%d->%d width=%d->%d extent=%u factor=%.5f",
+            before_x, x, before_w, w, extent_w, double(uw_factor()));
 }
 
 namespace {
