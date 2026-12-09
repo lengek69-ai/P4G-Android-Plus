@@ -966,7 +966,7 @@ extern "C" void android_main(android_app* app) {
                     const std::string size = std::to_string(w) + "x" + std::to_string(h);
                     setenv("NX_RENDER_RES", size.c_str(), 1);
                     setenv("NX_ULTRAWIDE", size.c_str(), 1);
-                    setenv("NX_UW_CAMERA", "0", 1);
+                    setenv("NX_UW_CAMERA", "1", 1);
                     nx::log("p4g: Hor+ guest display and NVN output %s", size.c_str());
                 }
             }
