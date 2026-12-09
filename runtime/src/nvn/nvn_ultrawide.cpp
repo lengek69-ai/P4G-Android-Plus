@@ -9,7 +9,6 @@
 #include <mutex>
 #include <set>
 #include <string>
-#include <thread>
 #include <vector>
 
 #include "nvn.h"
@@ -129,59 +128,10 @@ void uw_scan(uint64_t present) {
 }
 
 // ---- camera aspect -----------------------------------------------------------------------------------------------
-// The game keeps its cameras as objects holding {.., far 1000.0, fovy 0.785398, aspect 16/9, ..} (measured with
-// NX_UW_SCAN: 40+ of them in a pool). The aspect is a plain float the game turns into the projection, so setting it
-// to k * 16/9 gives the Hor+ camera (same vertical field of view, wider horizontal). Found by scanning the heap for
-// the three floats in a row (rescanned every 2 s, a worker thread), rewritten at every present.
-namespace {
-std::mutex g_cam_lock;
-std::vector<uint64_t> g_cams;  // addresses of the aspect floats
-
-void cam_scan() {
-    const uint32_t far_bits = 0x447a0000u, fov_bits = 0x3f490fdbu, asp_bits = 0x3fe38e39u;
-    uint64_t lo = kHeapBase, hi = kHeapBase + heap_size();
-    std::vector<uint64_t> found;
-    for (uint64_t a = lo; a + 12 <= hi; a += 4) {
-        const uint32_t* w = reinterpret_cast<const uint32_t*>(a);
-        if (w[0] != far_bits) continue;
-        if (w[1] == fov_bits && (w[2] == asp_bits)) found.push_back(a + 8);
-    }
-    std::lock_guard lk(g_cam_lock);
-    for (uint64_t a : found)
-        if (std::find(g_cams.begin(), g_cams.end(), a) == g_cams.end() && g_cams.size() < 8192) g_cams.push_back(a);
-}
-}  // namespace
-
-void uw_cameras(uint64_t present) {
-    if (!uw_on()) return;
-    static const bool off = std::getenv("NX_UW_CAMERA") && std::getenv("NX_UW_CAMERA")[0] == '0';
-    if (off) return;
-    static std::once_flag once;
-    std::call_once(once, [] {
-        std::thread([] {
-            plat::set_thread_name("uw-camscan");
-            for (;;) {
-                uint64_t t0 = plat::monotonic_ns();
-                cam_scan();
-                static int logged = 0;
-                if (logged++ < 5) {
-                    std::lock_guard lk(g_cam_lock);
-                    log("nvn: ultrawide: camera scan %.0f ms, %zu cameras", double(plat::monotonic_ns() - t0) / 1e6, g_cams.size());
-                }
-                plat::sleep_ns(2'000'000'000ll);
-            }
-        }).detach();
-    });
-    const uint32_t asp_bits = 0x3fe38e39u;
-    float wide = float(16.0 / 9.0) * uw_factor();
-    uint32_t wide_bits;
-    std::memcpy(&wide_bits, &wide, 4);
-    std::lock_guard lk(g_cam_lock);
-    for (uint64_t a : g_cams) {
-        auto* p = reinterpret_cast<volatile uint32_t*>(a);
-        if (*p == asp_bits) *p = wide_bits;
-    }
-}
+// P4G's shared SDK camera setter embeds 16:9 in a MOVZ/MOVK pair. The NCE
+// loader patches that pair in the decompressed main NSO before guest execution;
+// scanning heap objects for a float triplet cannot find this title's ratio.
+void uw_cameras(uint64_t) {}
 
 bool g_uw_wide = false;
 
