@@ -55,9 +55,9 @@ final class PlusMenuData {
         add(out, "9/5", "CLASS", "Autumn kigo", "Brisk", "1st");
         add(out, "9/17", "CLASS", "Shortest war in history", "40 minutes", "1st");
         add(out, "9/20", "CLASS", "Person aged 90–99", "A nonagenarian", "3rd");
-        add(out, "9/28", "CLASS", "Body part containing Adam’s apple", "Throat", "3rd");
+        add(out, "9/28", "CLASS", "Classroom question", "Throat", "3rd");
         add(out, "10/4", "CLASS", "Sport using an anchor", "Tug of war", "1st");
-        add(out, "10/5", "CLASS", "Japan’s location on foreign maps", "The right edge", "2nd");
+        add(out, "10/5", "CLASS", "Classroom question", "The right edge", "2nd");
         add(out, "10/8", "CLASS", "Bird whose name means coward", "Chicken", "3rd");
         add(out, "10/11", "CLASS", "What Napoleon had invented", "Glass jars", "2nd");
         add(out, "10/12", "CLASS", "First Jack-o’-lantern vegetable", "Turnips", "1st");
