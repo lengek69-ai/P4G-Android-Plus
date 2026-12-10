@@ -1,6 +1,8 @@
 package io.github.p4grecomp;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -128,6 +130,16 @@ public final class PlusMenuActivity extends Activity {
         results.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(results);
         panel.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        TextView source = new TextView(this);
+        source.setText("SCHOOL ANSWER SOURCE: RPG SITE  ·  OPEN GUIDE");
+        source.setTextColor(P4gTheme.MUTED);
+        source.setTextSize(10);
+        source.setGravity(Gravity.END);
+        source.setPadding(0, dp(8), 0, 0);
+        source.setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW,
+                Uri.parse("https://www.rpgsite.net/feature/9825-persona-4-golden-answers-school-class-quiz-classroom-test-and-exam-questions-and-solutions"))));
+        panel.addView(source);
 
         FrameLayout.LayoutParams panelLp = new FrameLayout.LayoutParams(
                 Math.min(getResources().getDisplayMetrics().widthPixels - dp(36), dp(920)),
