@@ -82,6 +82,7 @@ public final class PauseActivity extends Activity {
         card.addView(hint, new LinearLayout.LayoutParams(-1, -2));
 
         addAction(card, "REANUDAR", this::resumeGame, true);
+        addAction(card, "PLUS MENU", () -> startActivity(new Intent(this, PlusMenuActivity.class)), false);
         addAction(card, "PANTALLA", this::showDisplayOptions, false);
         addAction(card, "RENDIMIENTO", this::showPerformanceOptions, false);
         addAction(card, "CONTROLES", this::openControls, false);
