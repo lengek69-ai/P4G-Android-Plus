@@ -311,7 +311,7 @@ void TextureInitialize(CPU& c) {  // NVNboolean (NVNtexture*, const NVNtextureBu
     }
     const uint32_t uw_before_width = t.width;
     const bool uw_widened = uw_widen_texture(t);
-    if (uw_before_width == 1280 && t.height == 720 && std::strcmp(game::kInfo.id, "p4g") == 0) {
+    if (uw_before_width == 1280 && t.height == 720) {
         static unsigned p4g_uw_results = 0;
         if (p4g_uw_results++ < 40)
             log("p4g: uw texture result widened=%u after=%ux%u", unsigned(uw_widened), t.width, t.height);
