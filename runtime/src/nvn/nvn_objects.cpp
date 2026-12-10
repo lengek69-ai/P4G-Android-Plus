@@ -302,7 +302,20 @@ void TextureInitialize(CPU& c) {  // NVNboolean (NVNtexture*, const NVNtextureBu
     t.pool = driver(c, "nvnTextureBuilderGetMemoryPool", {builder});
     t.offset = driver(c, "nvnTextureBuilderGetMemoryOffset", {builder});
     t.storage_size = texture_storage_size(c, builder);
-    uw_widen_texture(t);  // NX_ULTRAWIDE: screen-sized render targets get the display's width
+    // P4G Hor+ eligibility probe: identify why its 1280x720 scene targets are not widened.
+    if (std::strcmp(game::kInfo.id, "p4g") == 0 && t.width == 1280 && t.height == 720) {
+        static unsigned p4g_uw_candidates = 0;
+        if (p4g_uw_candidates++ < 40)
+            log("p4g: uw texture candidate target=%u flags=%#x format=%#x samples=%u before=%ux%u enabled=%u packaged=%u",
+                t.target, t.flags, t.format, t.samples, t.width, t.height, unsigned(uw_on()), unsigned(bool(t.flags & 4)));
+    }
+    const uint32_t uw_before_width = t.width;
+    const bool uw_widened = uw_widen_texture(t);
+    if (uw_before_width == 1280 && t.height == 720 && std::strcmp(game::kInfo.id, "p4g") == 0) {
+        static unsigned p4g_uw_results = 0;
+        if (p4g_uw_results++ < 40)
+            log("p4g: uw texture result widened=%u after=%ux%u", unsigned(uw_widened), t.width, t.height);
+    }  // NX_ULTRAWIDE: screen-sized render targets get the display's width
     // NX_TRACE_TEX_CALLER=<w>x<h>: the guest call chain of every texture made at that size (who sizes the targets).
     if (static const char* e = std::getenv("NX_TRACE_TEX_CALLER"); e) {
         static unsigned tw = 0, th = 0;
