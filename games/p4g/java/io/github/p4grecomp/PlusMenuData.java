@@ -61,7 +61,7 @@ final class PlusMenuData {
         add(out, "10/8", "CLASS", "Bird whose name means coward", "Chicken", "3rd");
         add(out, "10/11", "CLASS", "What Napoleon had invented", "Glass jars", "2nd");
         add(out, "10/12", "CLASS", "First Jack-o’-lantern vegetable", "Turnips", "1st");
-        add(out, "10/13", "CLASS", "Fish nickname in the lesson", "Ojisan", "1st");
+        add(out, "10/13", "CLASS", "Fish nickname in the lesson", "Ojisan", "not listed");
         add(out, "10/14", "EXAM", "Q1 · Body part containing Adam’s apple", "Throat", "3rd");
         add(out, "10/14", "EXAM", "Q2 · Japan’s location on foreign maps", "The right edge", "2nd");
         add(out, "10/15", "EXAM", "Q1 · Shortest war in history", "40 minutes", "1st");
