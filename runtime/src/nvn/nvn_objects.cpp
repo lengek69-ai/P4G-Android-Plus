@@ -302,8 +302,8 @@ void TextureInitialize(CPU& c) {  // NVNboolean (NVNtexture*, const NVNtextureBu
     t.pool = driver(c, "nvnTextureBuilderGetMemoryPool", {builder});
     t.offset = driver(c, "nvnTextureBuilderGetMemoryOffset", {builder});
     t.storage_size = texture_storage_size(c, builder);
-    // P4G Hor+ eligibility probe: identify why its 1280x720 scene targets are not widened.
-    if (std::strcmp(game::kInfo.id, "p4g") == 0 && t.width == 1280 && t.height == 720) {
+    // P4G Hor+ eligibility probe: log 1280x720 candidate targets and widening outcome.
+    if (t.width == 1280 && t.height == 720) {
         static unsigned p4g_uw_candidates = 0;
         if (p4g_uw_candidates++ < 40)
             log("p4g: uw texture candidate target=%u flags=%#x format=%#x samples=%u before=%ux%u enabled=%u packaged=%u",
