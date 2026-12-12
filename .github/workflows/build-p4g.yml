@@ -4,7 +4,7 @@ name: P4G Beta
 on:
   workflow_dispatch:
   push:
-    branches: [perf/chakeyy-nvn-p4g, test/hor-camera-enable]
+    branches: [perf/chakeyy-nvn-p4g, test/hor-camera-enable, feature/plus-menu-reference]
 
 permissions:
   contents: read
