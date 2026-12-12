@@ -32,9 +32,9 @@ final class PlusMenuWalkthroughData {
                 "Follow the introductory story scenes, settle in at the Dojima residence, and attend the first days at Yasogami High. The first classroom question is on 4/14; use the CLASSROOM tab for its answer.",
                 "The calendar has two main free-time slots on a normal school day: after school and evening. Story events can replace either slot.");
 
-        add(out, "4/15", "STORY", "First trip into the TV World",
-                "Follow the investigation with Yosuke and Chie, awaken Izanagi, and complete the short Twisted Shopping District tutorial sequence. This is the combat and Persona-fusion introduction, not one of the later rescue dungeons.",
-                "Use the Velvet Room to learn fusion and keep more than one damage element available.");
+        add(out, "4/15", "STORY", "Twisted Shopping District and Yosuke's awakening",
+                "Return to the TV World with Yosuke and explore the Twisted Shopping District. The tutorial culminates in the Shadow Yosuke fight and his Persona awakening. Chie joins the active team during the 4/17 Yukiko's Castle sequence.",
+                "Shadow Yosuke is weak to Electricity. This is a short story tutorial, not one of the later rescue dungeons.");
 
         add(out, "4/17–4/29", "DUNGEON", "Yukiko's Castle · rescue Yukiko",
                 "The first full rescue dungeon opens on 4/17. Explore the castle, defeat its floor guardians, reach the top, and rescue Yukiko before the prolonged-fog deadline.",
