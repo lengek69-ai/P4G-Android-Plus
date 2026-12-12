@@ -29,6 +29,7 @@ public final class PlusMenuActivity extends Activity {
     private final List<Button> tabButtons = new ArrayList<>();
     private LinearLayout results;
     private EditText search;
+    private TextView sourceLink;
     private String selectedTab = TABS[0];
 
     @Override protected void onCreate(Bundle state) {
@@ -131,15 +132,14 @@ public final class PlusMenuActivity extends Activity {
         scroll.addView(results);
         panel.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        TextView source = new TextView(this);
-        source.setText("SCHOOL ANSWER SOURCE: RPG SITE  ·  OPEN GUIDE");
-        source.setTextColor(P4gTheme.MUTED);
-        source.setTextSize(10);
-        source.setGravity(Gravity.END);
-        source.setPadding(0, dp(8), 0, 0);
-        source.setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW,
-                Uri.parse("https://www.rpgsite.net/feature/9825-persona-4-golden-answers-school-class-quiz-classroom-test-and-exam-questions-and-solutions"))));
-        panel.addView(source);
+        sourceLink = new TextView(this);
+        sourceLink.setTextColor(P4gTheme.MUTED);
+        sourceLink.setTextSize(10);
+        sourceLink.setGravity(Gravity.END);
+        sourceLink.setPadding(0, dp(8), 0, 0);
+        panel.addView(sourceLink);
+        updateSourceLink();
+
 
         FrameLayout.LayoutParams panelLp = new FrameLayout.LayoutParams(
                 Math.min(getResources().getDisplayMetrics().widthPixels - dp(36), dp(920)),
@@ -160,12 +160,21 @@ public final class PlusMenuActivity extends Activity {
         selectedTab = tab;
         for (int i = 0; i < tabButtons.size(); i++) P4gTheme.button(tabButtons.get(i), TABS[i].equals(tab));
         search.setText("");
-        search.setVisibility("CLASSROOM".equals(tab) ? View.VISIBLE : View.GONE);
+        boolean searchable = "CLASSROOM".equals(tab) || "WALKTHROUGH".equals(tab);
+        search.setVisibility(searchable ? View.VISIBLE : View.GONE);
+        search.setHint("WALKTHROUGH".equals(tab)
+                ? "Search date, dungeon, event or deadline"
+                : "Search date, question cue or answer");
+        updateSourceLink();
         render();
     }
 
     private void render() {
         results.removeAllViews();
+        if ("WALKTHROUGH".equals(selectedTab)) {
+            renderWalkthrough();
+            return;
+        }
         if (!"CLASSROOM".equals(selectedTab)) {
             String description;
             if ("SOCIAL LINKS".equals(selectedTab))
@@ -197,6 +206,92 @@ public final class PlusMenuActivity extends Activity {
         count.setTextSize(11);
         count.setPadding(0, dp(10), 0, dp(4));
         results.addView(count, 0);
+    }
+
+    private void renderWalkthrough() {
+        String query = search == null ? "" : search.getText().toString().trim().toLowerCase(Locale.ROOT);
+        List<PlusMenuWalkthroughData.Entry> all = PlusMenuWalkthroughData.route();
+        int shown = 0;
+        for (PlusMenuWalkthroughData.Entry entry : all) {
+            String haystack = (entry.date + " " + entry.category + " " + entry.title + " "
+                    + entry.detail + " " + entry.note).toLowerCase(Locale.ROOT);
+            if (!query.isEmpty() && !haystack.contains(query)) continue;
+            addWalkthroughEntry(entry);
+            shown++;
+        }
+        if (shown == 0) addMessage("No matching walkthrough checkpoints.");
+        TextView count = new TextView(this);
+        count.setText(shown + " walkthrough checkpoints  ·  Story, dungeons, missables and endings");
+        count.setTextColor(P4gTheme.MUTED);
+        count.setTextSize(11);
+        count.setPadding(0, dp(10), 0, dp(6));
+        results.addView(count, 0);
+    }
+
+    private void addWalkthroughEntry(PlusMenuWalkthroughData.Entry entry) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(12), dp(9), dp(12), dp(9));
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(0xFF19160F);
+        shape.setCornerRadius(dp(6));
+        shape.setStroke(dp(1), "ENDING".equals(entry.category) || "MISSABLE".equals(entry.category)
+                ? 0x887A4E30 : 0x443F3A2B);
+        card.setBackground(shape);
+
+        TextView meta = new TextView(this);
+        meta.setText(entry.date + "    ·    " + entry.category);
+        meta.setTextColor("ENDING".equals(entry.category) ? 0xFFFFB36B : P4gTheme.YELLOW);
+        meta.setTextSize(10);
+        meta.setTypeface(Typeface.DEFAULT_BOLD);
+        card.addView(meta);
+
+        TextView title = new TextView(this);
+        title.setText(entry.title);
+        title.setTextColor(P4gTheme.TEXT);
+        title.setTextSize(15);
+        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        title.setPadding(0, dp(3), 0, dp(3));
+        card.addView(title);
+
+        TextView detail = new TextView(this);
+        detail.setText(entry.detail);
+        detail.setTextColor(P4gTheme.TEXT);
+        detail.setTextSize(12);
+        detail.setLineSpacing(dp(3), 1f);
+        card.addView(detail);
+
+        if (entry.note != null && !entry.note.isEmpty()) {
+            TextView note = new TextView(this);
+            note.setText("NOTE  ·  " + entry.note);
+            note.setTextColor(P4gTheme.MUTED);
+            note.setTextSize(11);
+            note.setLineSpacing(dp(2), 1f);
+            note.setPadding(0, dp(6), 0, 0);
+            card.addView(note);
+        }
+
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.bottomMargin = dp(6);
+        results.addView(card, lp);
+    }
+
+    private void updateSourceLink() {
+        if (sourceLink == null) return;
+        final String url;
+        if ("CLASSROOM".equals(selectedTab)) {
+            sourceLink.setVisibility(View.VISIBLE);
+            sourceLink.setText("SCHOOL ANSWER SOURCE: RPG SITE  ·  OPEN GUIDE");
+            url = "https://www.rpgsite.net/feature/9825-persona-4-golden-answers-school-class-quiz-classroom-test-and-exam-questions-and-solutions";
+        } else if ("WALKTHROUGH".equals(selectedTab)) {
+            sourceLink.setVisibility(View.VISIBLE);
+            sourceLink.setText("WALKTHROUGH SOURCES: CALENDAR & DUNGEONS  ·  OPEN");
+            url = "https://persona4revival.mgn.gg/persona-4-calendar";
+        } else {
+            sourceLink.setVisibility(View.GONE);
+            return;
+        }
+        sourceLink.setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))));
     }
 
     private void addEntry(PlusMenuData.Entry entry) {
