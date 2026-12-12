@@ -29,7 +29,7 @@ final class PlusMenuWalkthroughData {
         List<Entry> out = new ArrayList<>();
 
         add(out, "4/11–4/14", "STORY", "Arrive in Inaba",
-                "Follow the introductory story scenes, settle in at the Dojima residence, and attend the first days at Yasogami High. The first classroom question is on 4/14; use the CLASSROOM tab for its answer.",
+                "Follow the introductory scenes, settle in with the Dojima family, attend the first days at Yasogami High, and follow the investigation toward the Midnight Channel. The first classroom question is on 4/14; use the CLASSROOM tab for its answer. On 4/14, enter the TV World and meet Teddie.",
                 "The calendar has two main free-time slots on a normal school day: after school and evening. Story events can replace either slot.");
 
         add(out, "4/15", "STORY", "Twisted Shopping District and Yosuke's awakening",
