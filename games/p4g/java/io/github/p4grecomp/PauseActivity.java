@@ -87,6 +87,9 @@ public final class PauseActivity extends Activity {
         addAction(card, "RENDIMIENTO", this::showPerformanceOptions, false);
         addAction(card, "CONTROLES", this::openControls, false);
         addAction(card, "INFORMACIÓN DEL SISTEMA", this::showSystemInfo, false);
+        if (GameActivity.nativeSlTraceAvailable()) {
+            addAction(card, "EXPORTAR TRAZA SL", this::exportSlTrace, false);
+        }
         addAction(card, "SALIR DEL JUEGO", this::confirmExit, false);
 
         FrameLayout.LayoutParams panel = new FrameLayout.LayoutParams(
@@ -135,6 +138,27 @@ public final class PauseActivity extends Activity {
     }
 
     private void resumeGame() { finish(); }
+
+    // Phase 9B.1 diagnostic only. Native export is accepted only when the tracer
+    // is ACTIVE; the native call checks the state again. The file is then copied
+    // to Downloads through MediaStore (the existing DiagnosticLogs pattern) so it
+    // is readable on Android 14 without root or a PC.
+    private void exportSlTrace() {
+        long n = GameActivity.nativeExportSlTrace();
+        if (n < 0) {
+            Toast.makeText(this, "No se pudo exportar la traza (captura no activa)", Toast.LENGTH_LONG).show();
+            return;
+        }
+        String path = GameActivity.nativeSlTracePath();
+        try {
+            String name = DiagnosticLogs.exportTrace(this, new File(path));
+            Toast.makeText(this, "Traza exportada: Descargas/" + name + " (" + n + " eventos)",
+                    Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "Traza guardada en " + path + " (" + n
+                    + " eventos); no se pudo copiar a Descargas", Toast.LENGTH_LONG).show();
+        }
+    }
 
     private void showDisplayOptions() {
         new P4gDialog.Builder(this).setTitle("PANTALLA")

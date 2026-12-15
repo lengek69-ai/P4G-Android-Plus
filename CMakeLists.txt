@@ -77,6 +77,12 @@ endif()
 # Native execution (runtime/src/nce): the game's own AArch64 code from the player's exefs runs on the host CPU, so the
 # build holds no game code at all (Android and other AArch64 hosts). Without it, the recompiled modules are linked in.
 option(NX_NCE "Run the game's own code from the player's exefs natively (AArch64 hosts): no recompiled code" OFF)
+# Phase 9B diagnostic build: bounded Social Link thread trace (runtime/src/sl_trace.cpp). Off by default; a release
+# build must not install hooks and compiles sl_trace.cpp to no-ops.
+option(NX_SL_TRACE "Diagnostic build: bounded Social Link thread trace hooks (not for release)" OFF)
+if(NX_SL_TRACE AND NOT NX_NCE)
+    message(FATAL_ERROR "NX_SL_TRACE needs NX_NCE")
+endif()
 if(NX_NCE)
     if(NOT (ANDROID OR CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64|ARM64"))
         message(FATAL_ERROR "NX_NCE needs an AArch64 host (Android arm64-v8a)")
@@ -117,6 +123,7 @@ endif()
 
 set(NX_RUNTIME_SOURCES
     runtime/src/main.cpp
+    runtime/src/sl_trace.cpp
     runtime/src/sampler.cpp
     runtime/src/loader.cpp
     runtime/src/memory.cpp
@@ -278,6 +285,9 @@ if(NX_RELEASE)
 endif()
 if(NX_NCE)
     target_compile_definitions(${NX_GAME} PRIVATE NX_NCE=1)
+endif()
+if(NX_SL_TRACE)
+    target_compile_definitions(${NX_GAME} PRIVATE NX_SL_TRACE=1)
 endif()
 
 

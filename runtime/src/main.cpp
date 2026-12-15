@@ -16,6 +16,7 @@ namespace fs = std::filesystem;
 
 #include "kernel.h"
 #include "platform.h"
+#include "sl_trace.h"
 
 #if NX_NCE
 #include "game_image.h"
@@ -264,6 +265,7 @@ void boot() {
     
     // Refuse unknown executable revisions before applying any game-specific assumptions. P4G's
     // 1.0.1 and 1.0.2 updates share the registered main Build ID prefix.
+    std::string main_build_id;
     {
         std::string have;
         for (uint8_t b : nso[0]->build_id) {
@@ -278,6 +280,7 @@ void boot() {
         if (!configured && !p4g_update)
             fatal("%s: unsupported main Build ID %s", game::kInfo.title, have.c_str());
         log("%s: main build %s recognized", game::kInfo.id, have.c_str());
+        main_build_id = have;
 
 #if NX_NCE
         // This offset and instruction signature were verified against the registered P4G main build.
@@ -301,6 +304,12 @@ void boot() {
     g_main = &nx_module_main, g_sdk = &nx_module_sdk;
     const ModuleInfo* mods[] = {g_main, g_sdk};
     load_modules(mods, 2, plat::data_root() + "/analysis");
+#endif
+
+#if NX_SL_TRACE
+    // Phase 9B diagnostic trace: hooks must be installed after load_modules()/nce::prepare_module()
+    // and before any guest code runs (before create_main_thread and nn::init::Start).
+    sl_trace::install(*g_main, main_build_id);
 #endif
 
     uint64_t tdata = 0, tdata_end = 0;

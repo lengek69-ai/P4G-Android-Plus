@@ -48,6 +48,7 @@
 
 #include "kernel.h"
 #include "platform.h"
+#include "sl_trace.h"
 #include "platform_android.h"
 #include "android_surface_size.h"
 #if NX_NCE
@@ -815,6 +816,14 @@ void request_immersive() {
 // Frames presented so far, for the launcher's FPS counter (GameActivity.nativeFrames, in the game's own process).
 // RegisterNatives below also keeps this callable when hidden visibility and section GC discard name lookup.
 static jlong native_frames(JNIEnv*, jclass) { return jlong(nx::g_frame.load()); }
+// Phase 9B diagnostic trace (libp4g is loaded in :game). No-ops in every build without NX_SL_TRACE.
+static jboolean native_sl_trace_available(JNIEnv*, jclass) {
+    return nx::sl_trace::available() ? JNI_TRUE : JNI_FALSE;
+}
+static jlong native_export_sl_trace(JNIEnv*, jclass) { return jlong(nx::sl_trace::export_file()); }
+static jstring native_sl_trace_path(JNIEnv* env, jclass) {
+    return env->NewStringUTF(nx::sl_trace::export_path().c_str());
+}
 extern "C" JNIEXPORT jlong JNICALL Java_io_github_belmantegu_wonderrecomp_GameActivity_nativeFrames(JNIEnv*, jclass) {
     return native_frames(nullptr, nullptr);
 }
@@ -825,9 +834,16 @@ extern "C" JNIEXPORT jlong JNICALL Java_io_github_p4grecomp_GameActivity_nativeF
 extern "C" JNIEXPORT void ANativeActivity_onCreate(ANativeActivity* activity, void* saved, size_t size) {
     g_activity = activity;
     jclass activity_class = activity->env->GetObjectClass(activity->clazz);
-    JNINativeMethod frames_method{const_cast<char*>("nativeFrames"), const_cast<char*>("()J"),
-                                  reinterpret_cast<void*>(native_frames)};
-    if (activity->env->RegisterNatives(activity_class, &frames_method, 1) != JNI_OK &&
+    JNINativeMethod game_methods[] = {
+        {const_cast<char*>("nativeFrames"), const_cast<char*>("()J"), reinterpret_cast<void*>(native_frames)},
+        {const_cast<char*>("nativeSlTraceAvailable"), const_cast<char*>("()Z"),
+         reinterpret_cast<void*>(native_sl_trace_available)},
+        {const_cast<char*>("nativeExportSlTrace"), const_cast<char*>("()J"),
+         reinterpret_cast<void*>(native_export_sl_trace)},
+        {const_cast<char*>("nativeSlTracePath"), const_cast<char*>("()Ljava/lang/String;"),
+         reinterpret_cast<void*>(native_sl_trace_path)},
+    };
+    if (activity->env->RegisterNatives(activity_class, game_methods, 4) != JNI_OK &&
         activity->env->ExceptionCheck())
         activity->env->ExceptionClear();
     activity->env->DeleteLocalRef(activity_class);

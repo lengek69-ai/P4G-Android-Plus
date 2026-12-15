@@ -3,6 +3,11 @@ name: P4G Beta
 
 on:
   workflow_dispatch:
+    inputs:
+      sl_trace:
+        description: 'Diagnostic build only: enable the bounded Social Link thread trace (not for release)'
+        type: boolean
+        default: false
   push:
     branches: [perf/chakeyy-nvn-p4g, test/hor-camera-enable, feature/plus-menu-reference]
 
@@ -150,7 +155,8 @@ jobs:
             -DNX_VULKAN_SDK="$GITHUB_WORKSPACE/vulkan-headers" \
             -DNX_GAME=p4g \
             -DNX_NCE=ON \
-            -DNX_ANDROID_THIN_LTO=ON
+            -DNX_ANDROID_THIN_LTO=ON \
+            -DNX_SL_TRACE=${{ (github.event_name == 'workflow_dispatch' && inputs.sl_trace == true) && 'ON' || 'OFF' }}
 
           echo "P4G ARM64 configuration ready."
 

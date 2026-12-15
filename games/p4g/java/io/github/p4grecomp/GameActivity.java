@@ -15,6 +15,10 @@ public class GameActivity extends NativeActivity {
     private Object backCallback;
     private PerformanceOverlay performanceOverlay;
     static native long nativeFrames();
+    // Phase 9B diagnostic trace (libp4g returns false/-1 in builds without NX_SL_TRACE).
+    static native boolean nativeSlTraceAvailable();
+    static native long nativeExportSlTrace();
+    static native String nativeSlTracePath();
 
     private void openSource(String uri, String name, String fdKey, String nameKey) throws Exception {
         try (android.os.ParcelFileDescriptor file = getContentResolver().openFileDescriptor(android.net.Uri.parse(uri), "r")) {

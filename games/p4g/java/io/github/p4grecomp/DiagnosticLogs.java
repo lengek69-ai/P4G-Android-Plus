@@ -83,6 +83,42 @@ final class DiagnosticLogs {
         }
     }
 
+    /** Copies a trace file to Downloads (MediaStore). The caller keeps its source file. */
+    static String exportTrace(Context context, File source) throws IOException {
+        String name = "P4G-sl-trace-" + new SimpleDateFormat("yyyyMMdd-HHmmss-SSS", Locale.US)
+                .format(new Date()) + ".txt";
+        ContentResolver resolver = context.getContentResolver();
+        ContentValues values = new ContentValues();
+        values.put(MediaStore.Downloads.DISPLAY_NAME, name);
+        values.put(MediaStore.Downloads.MIME_TYPE, "text/plain");
+        values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+        values.put(MediaStore.Downloads.IS_PENDING, 1);
+        Uri uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+        if (uri == null) throw new IOException("Could not create a file in Downloads.");
+        boolean published = false;
+        try {
+            OutputStream stream = resolver.openOutputStream(uri);
+            if (stream == null) throw new IOException("Could not open the trace file.");
+            try (BufferedWriter out = new BufferedWriter(new OutputStreamWriter(stream, StandardCharsets.UTF_8));
+                 BufferedReader in = new BufferedReader(new InputStreamReader(new FileInputStream(source),
+                         StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = in.readLine()) != null) {
+                    out.write(line);
+                    out.newLine();
+                }
+            }
+            values.clear();
+            values.put(MediaStore.Downloads.IS_PENDING, 0);
+            if (resolver.update(uri, values, null, null) != 1)
+                throw new IOException("Could not publish the trace file.");
+            published = true;
+            return name;
+        } finally {
+            if (!published) resolver.delete(uri, null, null);
+        }
+    }
+
     private static boolean writeLogcat(Context context, BufferedWriter out) throws IOException {
         File snapshot = File.createTempFile("p4g-logcat-", ".txt", context.getCacheDir());
         java.lang.Process logcat = null;
