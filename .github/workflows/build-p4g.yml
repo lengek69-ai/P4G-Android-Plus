@@ -3,6 +3,11 @@ name: P4G Beta
 
 on:
   workflow_dispatch:
+    inputs:
+      sl_trace:
+        description: 'Diagnostic build only: enable the bounded Social Link thread trace (not for release)'
+        type: boolean
+        default: false
   push:
     branches: [perf/chakeyy-nvn-p4g]
 
