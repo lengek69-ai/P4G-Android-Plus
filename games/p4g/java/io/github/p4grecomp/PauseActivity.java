@@ -18,6 +18,7 @@ import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.io.File;
@@ -92,10 +93,16 @@ public final class PauseActivity extends Activity {
         }
         addAction(card, "SALIR DEL JUEGO", this::confirmExit, false);
 
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setVerticalScrollBarEnabled(true);
+        scroll.setClipToPadding(false);
+        scroll.setPadding(dp(8), dp(8), dp(8), dp(8));
+        scroll.addView(card, new FrameLayout.LayoutParams(-1, -2));
         FrameLayout.LayoutParams panel = new FrameLayout.LayoutParams(
                 Math.min(getResources().getDisplayMetrics().widthPixels - dp(36), dp(540)),
-                -2, Gravity.CENTER);
-        root.addView(card, panel);
+                -1, Gravity.CENTER);
+        root.addView(scroll, panel);
         setContentView(root);
         updateSelection();
     }
